@@ -88,6 +88,16 @@
     return bridge.send(method, params || {});
   }
 
+  var earlyInitSent = false;
+  var earlyInitPromise = null;
+  try {
+    var earlyBridge = getBridge();
+    if (earlyBridge) {
+      earlyInitSent = true;
+      earlyInitPromise = withTimeout(earlyBridge.send('VKWebAppInit', {}), 1500, null);
+    }
+  } catch (e) {}
+
   window.YaGames = {
     init: async function () {
       var lang = detectVkLang();
@@ -113,6 +123,10 @@
       async function ensureInit() {
         if (initSent) return;
         initSent = true;
+        if (earlyInitSent) {
+          if (earlyInitPromise) await earlyInitPromise;
+          return;
+        }
         if (!bridge) return;
         await safeBridgeSend('VKWebAppInit', {}, 1500);
       }
