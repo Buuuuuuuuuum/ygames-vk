@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Филворды: Мастер Слов</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
+  <script src="./vk-sdk-shim.js"></script>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top HUD -->
+    <header class="hud">
+      <div class="hud-left">
+        <div class="stat-card score-card">
+          <span class="stat-label" data-i18n="score">Очки</span>
+          <span id="score-value" class="stat-value">0</span>
+        </div>
+        <div class="stat-card coins-card">
+          <span class="stat-label" data-i18n="coins">Монеты</span>
+          <span id="coins-value" class="stat-value">🪙 50</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button id="btn-gift" class="icon-btn gift-btn" type="button" aria-label="Daily Rewards" title="Daily Rewards">
+          <span>🎁</span>
+          <span id="gift-dot" class="gift-dot"></span>
+        </button>
+        <button id="btn-shop" class="icon-btn shop-btn" type="button" aria-label="Shop" title="Shop">
+          <span>🛒</span>
+        </button>
+        <button id="btn-lang" class="icon-btn lang-btn" type="button" aria-label="Language" title="Language">
+          <span id="lang-label">RU</span>
+        </button>
+        <button id="btn-sound" class="icon-btn" type="button" aria-label="Sound" title="Sound">
+          <span id="sound-icon">🔊</span>
+        </button>
+        <button id="btn-restart" class="icon-btn" type="button" aria-label="Restart" title="Restart">
+          <span>↻</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Sub-bar: Level Theme + Rank + Word of the Day -->
+    <section class="sub-bar" aria-label="Level info">
+      <div id="level-theme-pill" class="level-theme-pill">
+        <span id="theme-icon">🍎</span>
+        <span id="level-theme-text">Ур. 1 • Еда</span>
+      </div>
+
+      <div class="sub-actions">
+        <button id="btn-rank" class="mini-pill rank-pill" type="button">
+          <span id="rank-text">🏅 Новичок</span>
+          <span id="bonus-count-badge" class="bonus-mini">⭐ 0</span>
+        </button>
+        <button id="btn-daily" class="mini-pill daily-pill" type="button">
+          <span>📅</span>
+          <span data-i18n="dailyBadge">Слово дня</span>
+          <span id="daily-dot" class="daily-dot"></span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Live Word Preview Pill -->
+    <div class="preview-row">
+      <div id="live-word-pill" class="live-word-pill muted">
+        <span id="live-word-text" data-i18n="swipePrompt">Проведи по буквам, чтобы найти слово</span>
+      </div>
+    </div>
+
+    <!-- Main Fillwords Board Canvas -->
+    <main class="stage-wrap">
+      <div class="canvas-frame">
+        <canvas id="game-canvas"></canvas>
+        <div id="toast-banner" class="toast-banner hidden"></div>
+      </div>
+    </main>
+
+    <!-- Target Word Chips -->
+    <section id="words-tray" class="words-tray" aria-label="Target Words"></section>
+
+    <!-- Bottom Boosters Bar -->
+    <footer class="boosters-bar">
+      <button id="btn-hint-letter" class="booster-btn booster-letter" type="button">
+        <span id="badge-hint-letter" class="booster-badge">2</span>
+        <span class="booster-icon">💡</span>
+        <span class="booster-name" data-i18n="btnHintLetter">Буква</span>
+      </button>
+
+      <button id="btn-hint-word" class="booster-btn booster-word" type="button">
+        <span class="booster-badge ad-badge">▶ AD</span>
+        <span class="booster-icon">✨</span>
+        <span class="booster-name" data-i18n="btnHintWord">Слово</span>
+      </button>
+
+      <button id="btn-free-coins" class="booster-btn booster-coins" type="button">
+        <span class="booster-badge ad-badge">▶ AD</span>
+        <span class="booster-icon">🪙</span>
+        <span class="booster-name">+100</span>
+      </button>
+    </footer>
+  </div>
+
+  <!-- Level / Daily Win Modal -->
+  <div id="win-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div id="win-emoji" class="modal-emoji">🏆</div>
+      <h2 id="win-title" class="modal-title">Уровень 1 пройден!</h2>
+      <div id="win-rank-up" class="rank-up-pill hidden"></div>
+
+      <div class="modal-stats">
+        <div class="modal-stat">
+          <span class="modal-stat-label" data-i18n="wordsSolvedLabel">Слов найдено</span>
+          <span id="win-words-val" class="modal-stat-value">0</span>
+        </div>
+        <div class="modal-stat">
+          <span class="modal-stat-label" data-i18n="bonusEarnedLabel">Бонусные слова</span>
+          <span id="win-bonus-val" class="modal-stat-value">0</span>
+        </div>
+        <div class="modal-stat">
+          <span class="modal-stat-label" data-i18n="rewardEarnedLabel">Награда</span>
+          <span id="win-reward-val" class="modal-stat-value gold">+25 🪙</span>
+        </div>
+      </div>
+
+      <div class="win-rank-box">
+        <div class="win-rank-top">
+          <span id="win-rank-name">🏅 Новичок</span>
+          <span id="win-rank-next" class="muted-small"></span>
+        </div>
+        <div class="rank-bar-track">
+          <div id="win-rank-fill" class="rank-bar-fill"></div>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button id="btn-win-double" class="cta-btn cta-ad" type="button">
+          <span class="ad-chip">▶ AD</span>
+          <span data-i18n="doubleRewardBtn">x2 Монеты за уровень</span>
+        </button>
+        <button id="btn-win-next" class="cta-btn cta-primary" type="button" data-i18n="nextLevelBtn">
+          Следующий уровень
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shop Modal -->
+  <div id="shop-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card shop-card">
+      <div class="modal-header-row">
+        <div>
+          <h2 class="modal-title left-align" data-i18n="shopTitle">Магазин</h2>
+          <p class="modal-subtitle left-align" data-i18n="shopSubtitle">Подсказки, монеты и игра без рекламы</p>
+        </div>
+        <button id="btn-shop-close" class="close-x-btn" type="button" aria-label="Close">✕</button>
+      </div>
+
+      <div class="shop-list">
+        <!-- SKU 1: no_ads -->
+        <div class="shop-item featured-item">
+          <div class="shop-item-icon">🛡️</div>
+          <div class="shop-item-info">
+            <div class="shop-item-title" data-i18n="skuNoAdsTitle">Без рекламы</div>
+            <div class="shop-item-desc" data-i18n="skuNoAdsDesc">Навсегда отключает рекламу между уровнями</div>
+          </div>
+          <button id="btn-buy-no_ads" class="shop-buy-btn" type="button">14 гол.</button>
+        </div>
+
+        <!-- SKU 2: hints_pack -->
+        <div class="shop-item">
+          <div class="shop-item-icon">💡</div>
+          <div class="shop-item-info">
+            <div class="shop-item-title" data-i18n="skuHintsTitle">15 подсказок</div>
+            <div class="shop-item-desc" data-i18n="skuHintsDesc">+15 использований «Открыть букву»</div>
+          </div>
+          <button id="btn-buy-hints_pack" class="shop-buy-btn" type="button">5 гол.</button>
+        </div>
+
+        <!-- SKU 3: master_pack -->
+        <div class="shop-item gold-item">
+          <div class="shop-item-icon">👑</div>
+          <div class="shop-item-info">
+            <div class="shop-item-title" data-i18n="skuMasterTitle">Мастер-набор</div>
+            <div class="shop-item-desc" data-i18n="skuMasterDesc">+50 подсказок и +500 монет</div>
+          </div>
+          <button id="btn-buy-master_pack" class="shop-buy-btn gold-buy" type="button">17 гол.</button>
+        </div>
+
+        <!-- Rewarded AD Free Coins -->
+        <div class="shop-item ad-item">
+          <div class="shop-item-icon">🪙</div>
+          <div class="shop-item-info">
+            <div class="shop-item-title" data-i18n="shopFreeCoinsTitle">Сундук монет</div>
+            <div class="shop-item-desc" data-i18n="shopFreeCoinsDesc">Короткое видео за +100 монет</div>
+          </div>
+          <button id="btn-shop-free-coins" class="shop-buy-btn ad-buy" type="button">▶ AD +100</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Daily Word Modal -->
+  <div id="daily-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-emoji">📅</div>
+      <h2 class="modal-title" data-i18n="dailyModalTitle">Слово дня</h2>
+      <p class="modal-subtitle" data-i18n="dailyModalDesc">Особое поле 5×5 с главным словом сегодняшнего дня. Награда: +50 🪙 и очки ранга!</p>
+
+      <div class="daily-spotlight-box">
+        <span class="daily-box-label" data-i18n="dailyWordLabel">Главное слово дня:</span>
+        <div id="daily-spotlight-mask" class="daily-spotlight-mask">Р _ _ _ _ _ _</div>
+        <div id="daily-status-pill" class="daily-status-pill hidden" data-i18n="dailyCompletedBadge">Сегодня выполнено ✓</div>
+      </div>
+
+      <div class="modal-actions">
+        <button id="btn-play-daily" class="cta-btn cta-primary" type="button" data-i18n="playDailyBtn">
+          Играть в Слово дня
+        </button>
+        <button id="btn-daily-close" class="cta-btn cta-ghost" type="button" data-i18n="closeBtn">
+          Закрыть
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ranks & Bonus Words Modal -->
+  <div id="ranks-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card ranks-card">
+      <div class="modal-header-row">
+        <h2 class="modal-title left-align" data-i18n="ranksModalTitle">Путь Мастера и Бонусы</h2>
+        <button id="btn-ranks-close" class="close-x-btn" type="button" aria-label="Close">✕</button>
+      </div>
+
+      <div id="ranks-list" class="ranks-list"></div>
+
+      <div class="bonus-section">
+        <div class="bonus-section-title" data-i18n="bonusWordsListTitle">Бонусные слова на этом уровне (+10 🪙 каждое)</div>
+        <div id="bonus-words-chips" class="bonus-words-chips"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7-Day Daily Reward Modal -->
+  <div id="reward-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card reward-card">
+      <div class="modal-header-row">
+        <div>
+          <h2 class="modal-title left-align" data-i18n="rewardModalTitle">Ежедневная награда</h2>
+          <p class="modal-subtitle left-align" data-i18n="rewardModalDesc">Заходи каждый день и собирай награды — на 7-й день суперприз!</p>
+        </div>
+        <button id="btn-reward-close" class="close-x-btn" type="button" aria-label="Close">✕</button>
+      </div>
+
+      <div id="reward-grid" class="reward-grid"></div>
+      <div id="reward-claimed-pill" class="daily-status-pill hidden" data-i18n="claimedTodayBadge">Сегодня получено ✓</div>
+
+      <div class="modal-actions reward-actions">
+        <button id="btn-claim-daily-double" class="cta-btn cta-ad" type="button">
+          <span class="ad-chip">▶ AD</span>
+          <span data-i18n="claimDoubleBtn">Забрать ×2</span>
+        </button>
+        <button id="btn-claim-daily" class="cta-btn cta-primary" type="button" data-i18n="claimBtn">
+          Забрать
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dev Mock Ad Overlay -->
+  <div id="dev-ad-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card dev-ad-card">
+      <div class="dev-ad-badge">VK ADS MOCK</div>
+      <h3 id="dev-ad-title" class="modal-title">Рекламная пауза</h3>
+      <p id="dev-ad-desc" class="modal-subtitle">Симуляция рекламного ролика...</p>
+      <div class="dev-ad-progress-track">
+        <div id="dev-ad-bar" class="dev-ad-progress-fill"></div>
+      </div>
+      <div id="dev-ad-timer" class="dev-ad-timer">2s</div>
+    </div>
+  </div>
+
+  <!-- Dev Mock IAP Overlay -->
+  <div id="dev-iap-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card dev-ad-card">
+      <div class="dev-ad-badge iap-badge">VK PAY MOCK</div>
+      <h3 id="dev-iap-title" class="modal-title">Тестовая покупка за голоса</h3>
+      <p id="dev-iap-desc" class="modal-subtitle"></p>
+      <div class="modal-actions row-actions">
+        <button id="btn-dev-iap-cancel" class="cta-btn cta-ghost" type="button">Отмена</button>
+        <button id="btn-dev-iap-confirm" class="cta-btn cta-primary" type="button">Купить (Тест)</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

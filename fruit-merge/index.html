@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Фруктовый Бум — Fruit Merge Pop</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
+  <script src="./vk-sdk-shim.js"></script>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top HUD -->
+    <header class="hud">
+      <div class="hud-left">
+        <div class="stat-card score-card">
+          <span class="stat-label" data-i18n="score">Счёт</span>
+          <span id="score-value" class="stat-value">0</span>
+        </div>
+        <div class="stat-card best-card">
+          <span class="stat-label" data-i18n="best">Рекорд</span>
+          <span id="best-value" class="stat-value">0</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="next-card" title="Next fruit">
+          <span class="stat-label" data-i18n="next">Далее</span>
+          <canvas id="next-canvas" width="52" height="52"></canvas>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button id="btn-lang" class="icon-btn" type="button" aria-label="Language" title="Language">
+          <span id="lang-label">RU</span>
+        </button>
+        <button id="btn-sound" class="icon-btn" type="button" aria-label="Sound" title="Sound">
+          <span id="sound-icon">🔊</span>
+        </button>
+        <button id="btn-restart" class="icon-btn" type="button" aria-label="Restart" title="Restart">
+          <span>↻</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Evolution strip -->
+    <section class="evolution-strip" aria-label="Fruit Evolution">
+      <div id="evolution-list" class="evolution-list"></div>
+    </section>
+
+    <!-- Main Playfield -->
+    <main class="stage-wrap">
+      <div class="canvas-frame">
+        <canvas id="game-canvas"></canvas>
+
+        <!-- Hammer Mode Floating Banner -->
+        <div id="hammer-banner" class="hammer-banner hidden">
+          <span class="hammer-banner-text" data-i18n="hammerHint">Нажми на любой фрукт, чтобы разбить!</span>
+          <button id="btn-hammer-cancel" class="btn-mini" type="button" data-i18n="cancel">Отмена</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Boosters -->
+    <footer class="boosters-bar">
+      <button id="btn-hammer" class="booster-btn booster-hammer" type="button">
+        <span class="booster-badge" id="badge-hammer">1</span>
+        <span class="booster-icon">🔨</span>
+        <span class="booster-name" data-i18n="boosterHammer">Молоток</span>
+      </button>
+
+      <button id="btn-shake" class="booster-btn booster-shake" type="button">
+        <span class="booster-badge" id="badge-shake">1</span>
+        <span class="booster-icon">🌀</span>
+        <span class="booster-name" data-i18n="boosterShake">Тряска</span>
+      </button>
+
+      <button id="btn-upgrade" class="booster-btn booster-upgrade" type="button">
+        <span class="booster-badge" id="badge-upgrade">1</span>
+        <span class="booster-icon">✨</span>
+        <span class="booster-name" data-i18n="boosterUpgrade">Апгрейд</span>
+      </button>
+    </footer>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div id="gameover-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card gameover-card">
+      <div class="modal-emoji">🍉</div>
+      <h2 class="modal-title" data-i18n="gameOverTitle">Банка переполнена!</h2>
+
+      <div id="new-record-pill" class="record-pill hidden" data-i18n="newRecord">Новый рекорд!</div>
+
+      <div class="modal-stats">
+        <div class="modal-stat">
+          <span class="modal-stat-label" data-i18n="score">Счёт</span>
+          <span id="final-score" class="modal-stat-value">0</span>
+        </div>
+        <div class="modal-stat">
+          <span class="modal-stat-label" data-i18n="best">Рекорд</span>
+          <span id="final-best" class="modal-stat-value">0</span>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button id="btn-revive" class="cta-btn cta-revive" type="button">
+          <span class="ad-chip">▶ AD</span>
+          <span data-i18n="reviveBtn">Второй шанс (очистить верх)</span>
+        </button>
+        <button id="btn-play-again" class="cta-btn cta-primary" type="button" data-i18n="playAgain">
+          Играть снова
+        </button>
+      </div>
+    </div>
+  </div>
+
+  
+  <div id="dev-ad-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card dev-ad-card">
+      <div class="dev-ad-tag">DEV SDK MOCK</div>
+      <h3 id="dev-ad-title" class="modal-title">Реклама</h3>
+      <p id="dev-ad-desc" class="dev-ad-desc"></p>
+      <div class="dev-ad-progress">
+        <div id="dev-ad-bar" class="dev-ad-bar"></div>
+      </div>
+      <span id="dev-ad-timer" class="dev-ad-timer">2s</span>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

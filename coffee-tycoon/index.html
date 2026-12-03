@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Магнат Кофейни</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
+  <script src="./vk-sdk-shim.js"></script>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top HUD -->
+    <header id="hud" class="hud">
+      <div class="hud-left">
+        <div class="stat-card cash-card">
+          <span class="stat-label" data-i18n="cash">Касса</span>
+          <span id="cash-value" class="stat-value">🪙 0</span>
+        </div>
+        <div class="stat-card rate-card">
+          <span class="stat-label" data-i18n="perSec">В сек.</span>
+          <span id="rate-value" class="stat-value">0/s</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button id="btn-daily" class="icon-btn daily-btn" type="button" aria-label="Daily Reward" title="Daily Reward">
+          <span>🎁</span>
+        </button>
+        <button id="btn-shop" class="icon-btn shop-btn" type="button" aria-label="Shop" title="Shop">
+          <span>🛒</span>
+        </button>
+        <button id="btn-lang" class="icon-btn" type="button" aria-label="Language" title="Language">
+          <span id="lang-label">RU</span>
+        </button>
+        <button id="btn-sound" class="icon-btn" type="button" aria-label="Sound" title="Sound">
+          <span id="sound-icon">🔊</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Cozy Cafe Stage Canvas & Prestige Progress -->
+    <section class="stage-section">
+      <div class="canvas-frame">
+        <canvas id="cafe-canvas"></canvas>
+        <div id="city-badge" class="city-badge">📍 Город #1 · Вена (+0%)</div>
+        <div id="boost-pill" class="boost-pill hidden">⚡ x2 · 05:00</div>
+      </div>
+
+      <div class="prestige-strip">
+        <span id="prestige-strip-label" class="prestige-strip-label">Новый город: 0 / 50K</span>
+        <div class="prestige-track">
+          <div id="prestige-fill" class="prestige-fill"></div>
+        </div>
+        <span id="prestige-pct" class="prestige-pct">0%</span>
+      </div>
+    </section>
+
+    <!-- Multiplier & Buy Amount Toolbar -->
+    <div class="toolbar-row">
+      <div class="toolbar-badges">
+        <span id="mult-badge" class="mult-badge">×1.0</span>
+        <span id="noads-badge" class="perk-badge hidden">AD-FREE</span>
+        <span id="x2perm-badge" class="perk-badge perk-gold hidden">x2 ∞</span>
+      </div>
+      <div class="buy-toggle" role="group" aria-label="Buy amount">
+        <button id="btn-buy-x1" class="buy-pill active" type="button">×1</button>
+        <button id="btn-buy-x10" class="buy-pill" type="button">×10</button>
+      </div>
+    </div>
+
+    <!-- Scrollable Stations List -->
+    <main id="stations-list" class="stations-list" aria-label="Cafe Stations"></main>
+
+    <!-- Floating VIP Investor Banner -->
+    <div id="vip-banner" class="vip-banner hidden" role="region" aria-label="VIP Investor">
+      <div class="vip-left">
+        <div class="vip-avatar">🎩</div>
+        <div class="vip-copy">
+          <div class="vip-tag" data-i18n="vipTag">VIP-ИНВЕСТОР</div>
+          <div class="vip-amount" id="vip-amount">+500</div>
+        </div>
+      </div>
+      <div class="vip-actions">
+        <button id="btn-vip-claim" class="vip-claim-btn" type="button">
+          <span class="ad-chip">▶ AD</span>
+          <span data-i18n="vipClaim">Забрать</span>
+        </button>
+        <button id="btn-vip-close" class="vip-close-btn" type="button" aria-label="Close">✕</button>
+      </div>
+    </div>
+
+    <!-- Bottom Boosters & Prestige Bar -->
+    <footer class="boosters-bar">
+      <button id="btn-boost-x2" class="booster-btn booster-x2" type="button">
+        <span class="booster-badge is-ad" id="badge-x2">▶ AD</span>
+        <span class="booster-icon">⚡</span>
+        <span class="booster-name" data-i18n="boosterX2">x2 Прибыль (5м)</span>
+      </button>
+
+      <button id="btn-boost-rush" class="booster-btn booster-rush" type="button">
+        <span class="booster-badge is-ad" id="badge-rush">▶ AD</span>
+        <span class="booster-icon">🚀</span>
+        <span class="booster-name" id="rush-btn-label" data-i18n="boosterRush">Рывок +15м</span>
+      </button>
+
+      <button id="btn-prestige" class="booster-btn booster-prestige" type="button">
+        <span class="booster-badge" id="badge-prestige">0%</span>
+        <span class="booster-icon">🏙️</span>
+        <span class="booster-name" data-i18n="boosterPrestige">Новый город</span>
+      </button>
+    </footer>
+  </div>
+
+  <!-- Toast Banner -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Offline Earnings Modal -->
+  <div id="offline-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-emoji">☕</div>
+      <h2 class="modal-title" data-i18n="offlineTitle">С возвращением!</h2>
+      <p id="offline-sub" class="modal-subtitle"></p>
+      <div id="offline-amount" class="offline-amount">🪙 0</div>
+
+      <div class="modal-actions">
+        <button id="btn-offline-x2" class="cta-btn cta-ad" type="button">
+          <span class="ad-chip">▶ AD</span>
+          <span data-i18n="offlineCollectX2">Забрать x2!</span>
+        </button>
+        <button id="btn-offline-collect" class="cta-btn cta-primary" type="button" data-i18n="offlineCollect">
+          Забрать
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Prestige / New City Modal -->
+  <div id="prestige-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" data-i18n="prestigeTitle">Открыть новый город</h2>
+        <button id="btn-prestige-close" class="icon-btn btn-close-modal" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-emoji">🏙️</div>
+      <p class="modal-subtitle" data-i18n="prestigeDesc">
+        Откройте новую кофейню в следующем городе! Станции начнут заново, но прибыль вырастет навсегда.
+      </p>
+
+      <div class="modal-stats">
+        <div class="modal-stat">
+          <span class="modal-stat-label" data-i18n="prestigeCurrent">Текущий бонус</span>
+          <span id="prestige-cur-val" class="modal-stat-value">+0%</span>
+        </div>
+        <div class="modal-stat">
+          <span class="modal-stat-label" data-i18n="prestigeNext">Новый бонус</span>
+          <span id="prestige-next-val" class="modal-stat-value highlight">+50%</span>
+        </div>
+      </div>
+
+      <p id="prestige-need-msg" class="prestige-need-msg hidden"></p>
+
+      <div class="modal-actions">
+        <button id="btn-prestige-confirm" class="cta-btn cta-gold" type="button" data-i18n="prestigeConfirm">
+          Открыть город!
+        </button>
+        <button id="btn-prestige-cancel" class="cta-btn cta-secondary" type="button" data-i18n="close">
+          Закрыть
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Votes In-App Shop Modal -->
+  <div id="shop-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card shop-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" data-i18n="shopTitle">Магазин кофейни</h2>
+          <p class="shop-sub" data-i18n="shopSub">Постоянные бонусы и наборы за голоса</p>
+        </div>
+        <button id="btn-shop-close" class="icon-btn btn-close-modal" type="button" aria-label="Close">✕</button>
+      </div>
+
+      <div id="shop-status-row" class="shop-status-row hidden">
+        <span id="shop-status-noads" class="shop-status-chip hidden" data-i18n="shopStatusAdFree">Без рекламы: ДА</span>
+        <span id="shop-status-x2" class="shop-status-chip hidden" data-i18n="shopStatusX2">Навсегда x2: ДА</span>
+      </div>
+
+      <div id="shop-items" class="shop-items"></div>
+    </div>
+  </div>
+
+  <!-- 7-Day Daily Reward Modal -->
+  <div id="daily-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card daily-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" data-i18n="dailyTitle">Ежедневные награды</h2>
+          <p class="shop-sub" data-i18n="dailySub">Заходите каждый день за растущими бонусами кофейни!</p>
+        </div>
+        <button id="btn-daily-close" class="icon-btn btn-close-modal" type="button" aria-label="Close">✕</button>
+      </div>
+
+      <div id="daily-grid" class="daily-grid"></div>
+
+      <p id="daily-claimed-note" class="daily-claimed-note hidden" data-i18n="dailyClaimedToday">
+        Сегодня уже получено ✓
+      </p>
+
+      <div class="modal-actions">
+        <button id="btn-daily-x2" class="cta-btn cta-ad" type="button">
+          <span class="ad-chip">▶ AD</span>
+          <span data-i18n="dailyClaimX2">Забрать ×2!</span>
+        </button>
+        <button id="btn-daily-claim" class="cta-btn cta-gold" type="button" data-i18n="dailyClaim">
+          Забрать
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Local Dev Ad Simulator Modal -->
+  <div id="dev-ad-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card dev-ad-card">
+      <div class="dev-ad-tag">DEV SDK MOCK</div>
+      <h3 id="dev-ad-title" class="modal-title">Реклама</h3>
+      <p id="dev-ad-desc" class="dev-ad-desc"></p>
+      <div class="dev-ad-progress">
+        <div id="dev-ad-bar" class="dev-ad-bar"></div>
+      </div>
+      <span id="dev-ad-timer" class="dev-ad-timer">2s</span>
+    </div>
+  </div>
+
+  <!-- Local Dev Votes IAP Simulator Modal -->
+  <div id="dev-iap-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card dev-ad-card">
+      <div class="dev-ad-tag">DEV VK PAY MOCK</div>
+      <h3 class="modal-title" data-i18n="devIapTitle">Тестовая покупка за голоса</h3>
+      <p class="dev-ad-desc" data-i18n="devIapDesc">Локальная симуляция оплаты VK Игр (VK Pay Mock).</p>
+      <div class="dev-iap-summary">
+        <span id="dev-iap-item" class="dev-iap-item">Item</span>
+        <span id="dev-iap-price" class="dev-iap-price">14 гол.</span>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-dev-iap-confirm" class="cta-btn cta-gold" type="button" data-i18n="confirmBuy">
+          Купить (Тест)
+        </button>
+        <button id="btn-dev-iap-cancel" class="cta-btn cta-secondary" type="button" data-i18n="cancel">
+          Отмена
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

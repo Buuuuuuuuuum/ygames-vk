@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Неон Вайс: Большой Город</title>
+  <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
+  <script src="./vk-sdk-shim.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Top HUD -->
+    <header id="hud-top" class="hud-top">
+      <div class="hud-row hud-stats">
+        <button id="btn-cash-pill" class="pill pill-cash" type="button">
+          <span id="cash-value">$2,500</span>
+          <span class="plus-tag">+</span>
+        </button>
+        <button id="btn-empire-pill" class="pill pill-empire" type="button">
+          <span id="passive-rate">+$0/мин</span>
+          <span id="passive-badge" class="collect-tag hidden">+$0</span>
+        </button>
+        <div class="pill pill-rank" id="rank-pill">
+          <span id="rank-text">Ранг 1</span>
+          <span id="cases-text" class="cases-tag">0/50</span>
+        </div>
+        <div class="pill pill-stars" id="wanted-stars" aria-label="Wanted">☆☆☆☆☆</div>
+        <div class="pill pill-district" id="district-name">Даунтаун</div>
+        <button id="btn-boost-x2" class="pill pill-boost" type="button">⚡ ×2 AD</button>
+        <button id="btn-starter-offer" class="pill pill-offer is-claimable" type="button">🔥 Босс -70% <span id="offer-timer">14:59</span></button>
+        <div class="pill pill-noads hidden" id="ad-off-badge" data-i18n="adOff">БЕЗ РЕКЛАМЫ</div>
+      </div>
+
+      <div class="hud-row hud-actions">
+        <button id="btn-daily" class="hud-btn is-claimable" type="button">
+          🎁 <span class="btn-lbl" data-i18n="btnDaily">Награда</span>
+          <span id="daily-dot" class="pulse-dot"></span>
+        </button>
+        <button id="btn-spin" class="hud-btn" type="button">
+          🎡 <span class="btn-lbl" data-i18n="btnSpin">Фортуна</span>
+          <span id="spin-dot" class="pulse-dot"></span>
+        </button>
+        <button id="btn-pass" class="hud-btn" type="button">
+          🏆 <span class="btn-lbl" data-i18n="btnPass">Пасс</span>
+          <span id="pass-dot" class="pulse-dot hidden"></span>
+        </button>
+        <button id="btn-garage" class="hud-btn" type="button">
+          🏎️ <span class="btn-lbl" data-i18n="btnGarage">Гараж</span>
+        </button>
+        <button id="btn-empire" class="hud-btn" type="button">
+          🏢 <span class="btn-lbl" data-i18n="btnEmpire">Империя</span>
+        </button>
+        <button id="btn-weapons" class="hud-btn" type="button">
+          🔫 <span class="btn-lbl" data-i18n="btnWeapons">Оружие</span>
+        </button>
+        <button id="btn-skins" class="hud-btn" type="button">
+          🕶️ <span class="btn-lbl" data-i18n="btnSkins">Скины</span>
+        </button>
+        <button id="btn-shop" class="hud-btn hud-btn-gold" type="button">
+          💎 <span class="btn-lbl" data-i18n="btnShop">Магазин</span>
+        </button>
+        <button id="btn-daynight" class="hud-btn" type="button" title="Day / Neon Night">🌅</button>
+        <button id="btn-radio" class="hud-btn" type="button" title="Vice Radio (R)">📻</button>
+        <button id="btn-lang" class="hud-btn" type="button"><span id="lang-label">RU</span></button>
+        <button id="btn-sound" class="hud-btn" type="button"><span id="sound-icon">🔊</span></button>
+      </div>
+    </header>
+
+    <!-- Minimap (Click for Big Map) & HP -->
+    <div id="minimap-wrap" class="minimap-wrap" title="Map (G)">
+      <canvas id="minimap-canvas" width="240" height="240"></canvas>
+      <span class="map-zoom-badge">🗺️</span>
+      <div class="hp-wrap"><div id="hp-fill" class="hp-fill"></div></div>
+    </div>
+
+    <!-- District Boss Health Bar -->
+    <div id="boss-bar-wrap" class="boss-bar-wrap hidden">
+      <div id="boss-bar-name" class="boss-bar-name">💀 BOSS</div>
+      <div class="boss-bar-track"><div id="boss-bar-fill" class="boss-bar-fill"></div></div>
+    </div>
+
+    <!-- Onboarding Banner -->
+    <div id="onboarding-banner" class="onboarding-banner hidden">
+      <span>👇</span>
+      <span id="onboarding-text" data-i18n="onboardingTip"></span>
+    </div>
+
+    <!-- Combo Pop & Toast & Showcase / Talk / Event / Rescue AD Prompts -->
+    <div id="event-pill" class="event-pill hidden"></div>
+    <div id="combo-banner" class="combo-banner hidden"></div>
+    <button id="btn-rescue-ad" class="rescue-prompt hidden" type="button" data-i18n="rescueBtn">🚨 ▶ AD Сбросить копов + HP</button>
+    <button id="btn-showcase-ad" class="showcase-prompt hidden" type="button" data-i18n="showcasePrompt"></button>
+    <button id="btn-talk-npc" class="talk-prompt hidden" type="button"></button>
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- Landscape mobile orientation hint (shown only in narrow portrait) -->
+    <div id="rotate-hint" class="rotate-hint"><span data-i18n="rotateHint">↻ Поверни экран горизонтально</span></div>
+
+    <!-- Bottom Left -->
+    <div class="hud-bottom-left">
+      <div id="mission-card" class="mission-card">
+        <div id="mission-status" class="mission-status"></div>
+        <div class="mission-btns">
+          <button id="btn-start-mission" class="action-sm action-cyan" type="button" data-i18n="btnMission">Миссия</button>
+          <button id="btn-call-car" class="action-sm action-pink" type="button" data-i18n="btnCallCar">Вызвать</button>
+        </div>
+      </div>
+      <div id="speed-pill" class="speed-pill">0 km/h</div>
+      <div id="touch-stick" class="touch-stick"><div id="touch-knob" class="touch-knob"></div></div>
+      <div id="drive-steer-pad" class="drive-pad">
+        <button id="btn-steer-left" class="drive-btn" type="button">◀</button>
+        <button id="btn-steer-right" class="drive-btn" type="button">▶</button>
+      </div>
+    </div>
+
+    <!-- Bottom Right -->
+    <div class="hud-bottom-right">
+      <button id="btn-cycle-weapon" class="ctrl-chip" type="button">🔫 <span id="weapon-label">Пистолет</span></button>
+      <div id="drive-pedal-pad" class="drive-pad">
+        <button id="btn-drive-brake" class="drive-btn drive-brake" type="button">🛑</button>
+        <button id="btn-drive-gas" class="drive-btn drive-gas" type="button">⛽</button>
+      </div>
+      <div class="ctrl-grid">
+        <button id="btn-enter" class="ctrl-btn ctrl-door" type="button">🚪 <span data-i18n="btnEnterExit">Сесть / Выйти</span></button>
+        <button id="btn-nitro" class="ctrl-btn ctrl-nitro" type="button">🔥 <span data-i18n="btnNitro">Нитро</span></button>
+        <button id="btn-shoot" class="ctrl-btn ctrl-fire" type="button">💥 <span data-i18n="btnShoot">Огонь</span></button>
+      </div>
+      <div class="controls-legend" data-i18n="onboardMove"></div>
+    </div>
+
+    <!-- Modal: Garage + 6-Category Tuning -->
+    <div id="garage-modal" class="modal hidden">
+      <div class="modal-card modal-wide">
+        <div class="modal-head">
+          <div>
+            <h2 data-i18n="garageTitle">Мега-Гараж и Тюнинг</h2>
+            <p class="modal-sub" data-i18n="garageSub"></p>
+          </div>
+          <button id="btn-garage-close" class="close-btn" type="button">✕</button>
+        </div>
+        <div class="cat-tabs">
+          <button id="tab-fleet" class="cat-tab is-active" type="button" data-i18n="tabFleet">Техника (24)</button>
+          <button id="tab-tuning" class="cat-tab" type="button" data-i18n="tabTuning">Тюнинг (6 кат.)</button>
+        </div>
+        <div id="fleet-pane">
+          <div id="garage-cats" class="cat-tabs"></div>
+          <div id="garage-grid" class="cards-grid"></div>
+        </div>
+        <div id="tuning-pane" class="hidden">
+          <div id="tuning-vehicle-title" class="tuning-header"></div>
+          <div id="tuning-content" class="tuning-sections"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Skins (8 Outfits) -->
+    <div id="skins-modal" class="modal hidden">
+      <div class="modal-card modal-wide">
+        <div class="modal-head">
+          <div>
+            <h2 data-i18n="skinsTitle">Стиль Персонажа</h2>
+            <p class="modal-sub" data-i18n="skinsSub"></p>
+          </div>
+          <button id="btn-skins-close" class="close-btn" type="button">✕</button>
+        </div>
+        <div id="skins-grid" class="cards-grid"></div>
+      </div>
+    </div>
+
+    <!-- Modal: Lucky Wheel Spin -->
+    <div id="spin-modal" class="modal hidden">
+      <div class="modal-card modal-compact">
+        <div class="modal-head">
+          <div>
+            <h2 data-i18n="spinTitle">Колесо Фортуны</h2>
+            <p class="modal-sub" data-i18n="spinSub"></p>
+          </div>
+          <button id="btn-spin-close" class="close-btn" type="button">✕</button>
+        </div>
+        <div class="wheel-wrap">
+          <div class="wheel-pointer">▼</div>
+          <div id="wheel-disc" class="wheel-disc">🎡</div>
+        </div>
+        <div id="spin-result" class="spin-result"></div>
+        <div class="modal-actions-row">
+          <button id="btn-spin-free" class="action-md action-cyan" type="button" data-i18n="spinFreeBtn">Крутить!</button>
+          <button id="btn-spin-ad" class="action-md action-gold" type="button" data-i18n="spinAdBtn">▶ AD Ещё</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Empire (9 Houses & Businesses) -->
+    <div id="empire-modal" class="modal hidden">
+      <div class="modal-card modal-wide">
+        <div class="modal-head">
+          <div>
+            <h2 data-i18n="empireTitle">Дома и Бизнесы</h2>
+            <p class="modal-sub" data-i18n="empireSub"></p>
+          </div>
+          <button id="btn-empire-close" class="close-btn" type="button">✕</button>
+        </div>
+        <div class="empire-vault">
+          <div class="vault-info">
+            <span id="vault-rate">+$0/мин</span>
+            <strong id="vault-pending">$0</strong>
+          </div>
+          <div class="vault-actions">
+            <button id="btn-collect-vault" class="action-sm action-cyan" type="button">Собрать</button>
+            <button id="btn-collect-vault-x2" class="action-sm action-gold" type="button">▶ AD ×2</button>
+          </div>
+        </div>
+        <div id="empire-grid" class="cards-grid"></div>
+      </div>
+    </div>
+
+    <!-- Modal: Weapons (6) -->
+    <div id="weapons-modal" class="modal hidden">
+      <div class="modal-card modal-wide">
+        <div class="modal-head">
+          <div>
+            <h2 data-i18n="weaponsTitle">Арсенал</h2>
+            <p class="modal-sub" data-i18n="weaponsSub"></p>
+          </div>
+          <button id="btn-weapons-close" class="close-btn" type="button">✕</button>
+        </div>
+        <div id="weapons-grid" class="cards-grid"></div>
+      </div>
+    </div>
+
+    <!-- Modal: Shop (Lootboxes + 12 Votes SKUs + Quick AD Cash) -->
+    <div id="shop-modal" class="modal hidden">
+      <div class="modal-card modal-wide">
+        <div class="modal-head">
+          <div>
+            <h2 data-i18n="shopTitle">Магазин и Валюта</h2>
+            <p class="modal-sub" data-i18n="shopSub"></p>
+          </div>
+          <button id="btn-shop-close" class="close-btn" type="button">✕</button>
+        </div>
+        <div class="shop-ad-bar">
+          <button id="btn-quick-ad-cash" class="action-md action-gold" type="button" data-i18n="quickAdCashBtn">▶ AD Быстрые +$3 000</button>
+        </div>
+        <h3 class="shop-section-title" data-i18n="casesTitle">Кейсы Удачи</h3>
+        <div id="lootbox-grid" class="cards-grid lootbox-grid"></div>
+        <div id="shop-grid" class="cards-grid"></div>
+      </div>
+    </div>
+
+    <!-- Modal: Neon Pass (20 Tiers) -->
+    <div id="pass-modal" class="modal hidden">
+      <div class="modal-card modal-wide">
+        <div class="modal-head">
+          <div>
+            <h2 data-i18n="passTitle">Неон Пасс</h2>
+            <p class="modal-sub" data-i18n="passSub"></p>
+          </div>
+          <button id="btn-pass-close" class="close-btn" type="button">✕</button>
+        </div>
+        <div class="shop-ad-bar">
+          <button id="btn-buy-pass-vip" class="action-md action-gold" type="button" data-i18n="passVipBtn">Купить VIP Пасс (21 гол.)</button>
+        </div>
+        <div id="pass-list" class="pass-list"></div>
+      </div>
+    </div>
+
+    <!-- Modal: Offline Empire Safe -->
+    <div id="offline-modal" class="modal hidden">
+      <div class="modal-card modal-compact">
+        <h2 data-i18n="offlineTitle">Офлайн-сейф Империи!</h2>
+        <p class="modal-sub" data-i18n="offlineSub"></p>
+        <div id="offline-amt" class="offline-amt">$0</div>
+        <div class="modal-actions-row">
+          <button id="btn-offline-claim" class="action-md action-cyan" type="button">Забрать</button>
+          <button id="btn-offline-x2" class="action-md action-gold" type="button">▶ AD ×2</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Smart Shortage Helper -->
+    <div id="shortage-modal" class="modal hidden">
+      <div class="modal-card modal-compact">
+        <div class="modal-head">
+          <div>
+            <h2 id="shortage-title">Не хватает кэша!</h2>
+            <p id="shortage-sub" class="modal-sub"></p>
+          </div>
+          <button id="btn-short-close" class="close-btn" type="button">✕</button>
+        </div>
+        <div class="modal-actions-row" style="flex-direction:column">
+          <button id="btn-short-ad-cash" class="action-md action-gold" type="button" data-i18n="quickAdCashBtn">▶ AD +$3 000</button>
+          <button id="btn-short-buy-yan" class="action-md action-cyan" type="button" data-i18n="shortageBuyCash">💎 Купить +$15 000 (5 гол.)</button>
+          <button id="btn-short-test-ad" class="action-md action-pink hidden" type="button" data-i18n="testAdBtn">▶ AD Тест 2м</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Daily 7 Days -->
+    <div id="daily-modal" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <div>
+            <h2 data-i18n="dailyTitle">Ежедневная награда</h2>
+            <p class="modal-sub" data-i18n="dailySub"></p>
+          </div>
+          <button id="btn-daily-close" class="close-btn" type="button">✕</button>
+        </div>
+        <div id="daily-grid" class="daily-grid"></div>
+        <div class="modal-actions-row">
+          <button id="btn-daily-claim" class="action-md action-cyan" type="button" data-i18n="dailyClaimBtn">Забрать</button>
+          <button id="btn-daily-x2" class="action-md action-gold" type="button" data-i18n="dailyClaimX2Btn">▶ AD Забрать ×2</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Story NPC Dialogue -->
+    <div id="dialogue-modal" class="modal hidden">
+      <div class="modal-card modal-compact">
+        <div class="dlg-head">
+          <div id="dlg-avatar" class="dlg-avatar">T</div>
+          <div class="dlg-meta">
+            <h2 id="dlg-name">Tony Neon</h2>
+            <div id="dlg-role" class="modal-sub">Auto Broker</div>
+          </div>
+          <span id="dlg-chapter" class="dlg-chapter">1/3</span>
+        </div>
+        <p id="dlg-text" class="dlg-quote"></p>
+        <div id="dlg-reward" class="dlg-reward"></div>
+        <div class="modal-actions-row">
+          <button id="btn-dialogue-accept" class="action-md action-cyan" type="button" data-i18n="dlgAcceptBtn">Принять</button>
+          <button id="btn-dialogue-close" class="action-md action-pink" type="button" data-i18n="dlgCloseBtn">Позже</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Interactive City Map & Custom GPS -->
+    <div id="map-modal" class="modal hidden">
+      <div class="modal-card modal-map">
+        <div class="modal-head">
+          <div>
+            <h2 data-i18n="mapTitle">Карта Леониды</h2>
+            <p class="modal-sub" data-i18n="mapSub">Кликни по карте для GPS-метки или быстрого маршрута</p>
+          </div>
+          <button id="btn-map-close" class="close-btn" type="button">✕</button>
+        </div>
+        <div class="bigmap-stage">
+          <canvas id="bigmap-canvas" width="440" height="440"></canvas>
+        </div>
+        <div class="map-legend" data-i18n="mapLegend">T/L/R/V/K Сюжет • 💀 Боссы • 🟡 Бизнес • 🔧 Ремонт • 📍 GPS</div>
+        <div class="modal-actions-row">
+          <button id="btn-map-clear-wp" class="action-sm action-pink" type="button" data-i18n="mapClearWp">Сбросить GPS</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Mission Win -->
+    <div id="mission-modal" class="modal hidden">
+      <div class="modal-card modal-compact">
+        <h2 id="mission-win-title">Миссия выполнена!</h2>
+        <p id="mission-win-sub" class="modal-sub"></p>
+        <div class="modal-actions-row">
+          <button id="btn-mission-x2" class="action-md action-gold" type="button" data-i18n="missionDoubleBtn">▶ AD ×2</button>
+          <button id="btn-mission-next" class="action-md action-cyan" type="button" data-i18n="missionNextBtn">Следующая</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Wasted / Busted -->
+    <div id="wasted-modal" class="modal hidden">
+      <div class="modal-card modal-compact">
+        <h2 id="wasted-title">Критическое повреждение!</h2>
+        <div class="modal-actions-row">
+          <button id="btn-respawn-ad" class="action-md action-gold" type="button" data-i18n="respawnFreeBtn">▶ AD Возродиться</button>
+          <button id="btn-respawn-normal" class="action-md action-cyan" type="button" data-i18n="respawnNormalBtn">Больница (-$200)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dev Rewarded Modal -->
+    <div id="dev-ad-modal" class="modal modal-dev hidden">
+      <div class="modal-card modal-compact">
+        <h2 data-i18n="devAdTitle">Реклама</h2>
+        <p class="modal-sub" data-i18n="devAdDesc"></p>
+        <div id="dev-ad-timer" class="dev-timer">1s</div>
+      </div>
+    </div>
+
+    <!-- Dev IAP Modal -->
+    <div id="dev-iap-modal" class="modal modal-dev hidden">
+      <div class="modal-card modal-compact">
+        <h2 data-i18n="devIapTitle">Тест гол.</h2>
+        <p id="dev-iap-desc" class="modal-sub"></p>
+        <div class="modal-actions-row">
+          <button id="btn-dev-iap-ok" class="action-md action-gold" type="button" data-i18n="devIapConfirm">Купить</button>
+          <button id="btn-dev-iap-cancel" class="action-md action-cyan" type="button" data-i18n="devIapCancel">Отмена</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
