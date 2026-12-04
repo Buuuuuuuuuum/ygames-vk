@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Неон Бабл Шутер</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="./vk-bridge.min.js"></script>
+  <script src="./vk-sdk-shim.js"></script>
+</head>
+<body data-theme="cyber">
+  <div id="app" class="app-shell">
+    <!-- Top HUD -->
+    <header class="hud">
+      <div class="hud-left">
+        <div class="stat-card level-card">
+          <span class="stat-label" data-i18n="level">Уровень</span>
+          <span id="level-value" class="stat-value">1</span>
+        </div>
+        <div class="stat-card score-card">
+          <span class="stat-label" data-i18n="score">Счёт</span>
+          <span id="score-value" class="stat-value">0</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button id="btn-daily-reward" class="icon-btn icon-btn-reward" type="button" aria-label="Daily Reward" title="Daily Reward">
+          <span>🎁</span>
+          <span id="daily-reward-dot" class="reward-dot hidden"></span>
+        </button>
+        <button id="btn-shop" class="icon-btn icon-btn-shop" type="button" aria-label="Shop" title="Shop">
+          <span>🛒</span>
+        </button>
+        <button id="btn-themes" class="icon-btn" type="button" aria-label="Themes" title="Themes">
+          <span>🎨</span>
+        </button>
+        <button id="btn-lang" class="icon-btn" type="button" aria-label="Language" title="Language">
+          <span id="lang-label">RU</span>
+        </button>
+        <button id="btn-sound" class="icon-btn" type="button" aria-label="Sound" title="Sound">
+          <span id="sound-icon">🔊</span>
+        </button>
+        <button id="btn-restart" class="icon-btn" type="button" aria-label="Restart" title="Restart">
+          <span>↻</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Compact Progress & Star Meter Strip -->
+    <section class="info-strip" aria-label="Level Status">
+      <div class="strip-pill shots-pill" id="shots-pill">
+        <span class="strip-label" data-i18n="shots">Выстрелы</span>
+        <span id="shots-value" class="strip-val">30</span>
+      </div>
+
+      <div class="strip-pill stars-pill" aria-label="Star Progress">
+        <div class="star-icons">
+          <span id="hud-star-1" class="hud-star">★</span>
+          <span id="hud-star-2" class="hud-star">★</span>
+          <span id="hud-star-3" class="hud-star">★</span>
+        </div>
+        <div class="star-bar-track">
+          <div id="star-bar-fill" class="star-bar-fill"></div>
+        </div>
+      </div>
+
+      <button id="btn-daily-challenge" class="strip-pill strip-btn" type="button">
+        <span>📅</span>
+        <span id="daily-challenge-label" data-i18n="dailyChallengeBtn">Вызов дня</span>
+        <span id="daily-done-badge" class="daily-done-badge hidden">✓</span>
+      </button>
+
+      <div id="noads-pill" class="strip-pill strip-noads hidden">
+        <span class="strip-noads-text" data-i18n="noAdsBadge">БЕЗ РЕКЛАМЫ</span>
+      </div>
+    </section>
+
+    <!-- Main Playfield Canvas -->
+    <main class="stage-wrap">
+      <div class="canvas-frame">
+        <canvas id="game-canvas"></canvas>
+        <div id="onboarding-hint" class="onboarding-hint hidden" data-i18n="onboardingHint">
+          Прицелься и отпусти · Тап по пушке или Пробел — смена
+        </div>
+        <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+      </div>
+    </main>
+
+    <!-- Bottom Controls & Boosters -->
+    <footer class="boosters-bar">
+      <button id="btn-swap" class="booster-btn booster-swap" type="button">
+        <span class="booster-badge swap-key-chip">⇄</span>
+        <span class="booster-icon">🔄</span>
+        <span class="booster-name" data-i18n="swapBtn">Смена</span>
+      </button>
+
+      <button id="btn-fireball" class="booster-btn booster-fireball" type="button">
+        <span class="booster-badge" id="badge-fireball">2</span>
+        <span class="booster-icon">🔥</span>
+        <span class="booster-name" data-i18n="boosterFireball">Огонь</span>
+      </button>
+
+      <button id="btn-rainbow" class="booster-btn booster-rainbow" type="button">
+        <span class="booster-badge" id="badge-rainbow">2</span>
+        <span class="booster-icon">🌈</span>
+        <span class="booster-name" data-i18n="boosterRainbow">Радуга</span>
+      </button>
+
+      <button id="btn-laser" class="booster-btn booster-laser" type="button">
+        <span class="booster-badge" id="badge-laser">1</span>
+        <span class="booster-icon">⚡</span>
+        <span class="booster-name" data-i18n="boosterLaser">Лазер</span>
+      </button>
+    </footer>
+  </div>
+
+  <!-- Level Complete Modal -->
+  <div id="levelwin-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div id="win-stars" class="win-stars" aria-label="Earned Stars">
+        <span class="win-star">★</span>
+        <span class="win-star">★</span>
+        <span class="win-star">★</span>
+      </div>
+      <h2 id="levelwin-title" class="modal-title" data-i18n="levelWinTitle">Уровень пройден!</h2>
+      <p id="levelwin-sub" class="modal-subtitle"></p>
+
+      <div class="modal-actions">
+        <button id="btn-win-bonus" class="cta-btn cta-revive" type="button">
+          <span class="ad-chip">▶ AD</span>
+          <span data-i18n="winBonusBtn">+1 Бустер и далее</span>
+        </button>
+        <button id="btn-next-level" class="cta-btn cta-primary" type="button" data-i18n="nextLevelBtn">
+          Следующий уровень
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over / Revive Modal -->
+  <div id="gameover-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-emoji">💥</div>
+      <h2 id="gameover-title" class="modal-title" data-i18n="gameOverShotsTitle">Шары закончились!</h2>
+      <p id="gameover-sub" class="modal-subtitle"></p>
+
+      <div class="modal-actions">
+        <button id="btn-revive" class="cta-btn cta-revive" type="button">
+          <span class="ad-chip">▶ AD</span>
+          <span data-i18n="reviveBtn">+10 шаров и очистка 2 рядов</span>
+        </button>
+        <button id="btn-gameover-restart" class="cta-btn cta-secondary" type="button" data-i18n="restartBtn">
+          Начать заново
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Themes Modal -->
+  <div id="themes-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card themes-card">
+      <div class="modal-header">
+        <h2 class="modal-title" data-i18n="themesTitle">Темы</h2>
+        <button id="btn-themes-close" class="icon-btn btn-close-modal" type="button" aria-label="Close">✕</button>
+      </div>
+
+      <div id="themes-grid" class="themes-grid"></div>
+
+      <button id="btn-themes-vip" class="cta-btn cta-vip" type="button">
+        <span>👑</span>
+        <span data-i18n="vipThemesCta">Все темы + 6 бустеров</span>
+        <span id="themes-vip-price" class="vip-price-chip">18 гол.</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 7-Day Daily Rewards Modal -->
+  <div id="daily-reward-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card daily-card">
+      <div class="modal-header">
+        <h2 class="modal-title" data-i18n="dailyRewardTitle">Ежедневная награда</h2>
+        <button id="btn-daily-close" class="icon-btn btn-close-modal" type="button" aria-label="Close">✕</button>
+      </div>
+      <p class="modal-subtitle daily-sub" data-i18n="dailyRewardSub">
+        Заходите каждый день за бустерами!
+      </p>
+      <div id="daily-grid" class="daily-grid"></div>
+      <div id="daily-actions" class="modal-actions daily-actions">
+        <button id="btn-daily-claim-x2" class="cta-btn cta-revive" type="button">
+          <span class="ad-chip">▶ AD</span>
+          <span data-i18n="claimX2Btn">Забрать ×2</span>
+        </button>
+        <button id="btn-daily-claim" class="cta-btn cta-primary" type="button" data-i18n="claimBtn">
+          Забрать
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Votes In-App Shop Modal -->
+  <div id="shop-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card shop-card">
+      <div class="modal-header">
+        <h2 class="modal-title" data-i18n="shopTitle">Магазин</h2>
+        <button id="btn-shop-close" class="icon-btn btn-close-modal" type="button" aria-label="Close">✕</button>
+      </div>
+      <div id="shop-list" class="shop-list"></div>
+    </div>
+  </div>
+
+  <!-- Local Dev Ad Simulator Modal -->
+  <div id="dev-ad-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card dev-ad-card">
+      <div class="dev-ad-tag">DEV SDK MOCK</div>
+      <h3 id="dev-ad-title" class="modal-title">Реклама</h3>
+      <p id="dev-ad-desc" class="dev-ad-desc"></p>
+      <div class="dev-ad-progress">
+        <div id="dev-ad-bar" class="dev-ad-bar"></div>
+      </div>
+      <span id="dev-ad-timer" class="dev-ad-timer">2s</span>
+    </div>
+  </div>
+
+  <!-- Local Dev IAP Simulator Modal -->
+  <div id="dev-iap-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card dev-ad-card">
+      <div class="dev-ad-tag">DEV IAP MOCK</div>
+      <h3 class="modal-title" data-i18n="devIapTitle">Тестовая покупка за голоса</h3>
+      <p class="dev-ad-desc" data-i18n="devIapDesc">Локальная симуляция оплаты VK Игр</p>
+      <div class="dev-iap-summary">
+        <span id="dev-iap-item-title" class="dev-iap-name"></span>
+        <span id="dev-iap-item-price" class="dev-iap-price"></span>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-dev-iap-confirm" class="cta-btn cta-revive" type="button" data-i18n="devIapConfirm">
+          Купить (Тест)
+        </button>
+        <button id="btn-dev-iap-cancel" class="cta-btn cta-secondary" type="button" data-i18n="devIapCancel">
+          Отмена
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
